@@ -1,16 +1,20 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bar_manager/core/design/design_system.dart';
 import 'package:bar_manager/core/design/responsive_layout.dart';
 import 'package:bar_manager/shared/widgets/app_shell.dart';
 import 'package:bar_manager/shared/widgets/components/components.dart';
 import 'package:bar_manager/shared/widgets/app_logo.dart';
 import 'package:bar_manager/core/constants/app_info.dart';
+import 'package:bar_manager/core/config/establishment_config.dart';
 
-class SobrePage extends StatelessWidget {
+class SobrePage extends ConsumerWidget {
   const SobrePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final establishmentConfig = ref.watch(establishmentConfigProvider);
+
     return AppShell(
       title: 'Sobre',
       body: ListView(
@@ -21,7 +25,7 @@ class SobrePage extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           Center(
             child: Text(
-              'Gestor Cezinha',
+              establishmentConfig.name,
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,

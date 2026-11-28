@@ -16,8 +16,8 @@ Set-Location $projectDir
 $ldconsole = Join-Path $LdPlayerDir 'ldconsole.exe'
 $adb = Join-Path $LdPlayerDir 'adb.exe'
 $config = Join-Path $LdPlayerDir "vms\config\leidian$Index.config"
-$packageName = 'com.gestorcezinha.gestor_cezinha'
-$remoteXml = '/sdcard/gestor_cezinha_ui.xml'
+$packageName = 'com.barmanager.bar_manager'
+$remoteXml = '/sdcard/bar_manager_ui.xml'
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
 $evidenceDir = Join-Path $projectDir "build\homologacao_ldplayer\$stamp"
 
@@ -365,7 +365,7 @@ foreach ($module in $modules) {
 Write-Host '5/5 - Registrando o resultado...'
 $apkHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $ApkPath).Hash
 $summary = @"
-Gestor Cezinha - homologação LDPlayer
+bar_manager - homologação LDPlayer
 Data: $(Get-Date -Format 'dd/MM/yyyy HH:mm:ss')
 APK: $((Resolve-Path $ApkPath).Path)
 SHA256: $apkHash
@@ -383,7 +383,7 @@ $summary | Set-Content -LiteralPath (Join-Path $evidenceDir 'resultado.txt') -En
 Write-Host $summary
 } catch {
   $failure = @"
-Gestor Cezinha - homologação LDPlayer
+bar_manager - homologação LDPlayer
 Data: $(Get-Date -Format 'dd/MM/yyyy HH:mm:ss')
 Resultado: REPROVADO
 Etapa/erro: $($_.Exception.Message)

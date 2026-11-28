@@ -6,6 +6,7 @@ import 'package:bar_manager/core/design/responsive_layout.dart';
 import 'package:bar_manager/shared/widgets/components/components.dart';
 import 'package:bar_manager/features/configuracoes/presentation/controllers/configuracao_controller.dart';
 import 'package:bar_manager/core/config/app_config.dart';
+import 'package:bar_manager/core/config/establishment_config.dart';
 import 'package:bar_manager/shared/widgets/app_shell.dart';
 import 'package:bar_manager/core/constants/app_info.dart';
 
@@ -592,7 +593,7 @@ class _ConfiguracoesPageState extends ConsumerState<ConfiguracoesPage> {
   Widget _buildSobreSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+children: [
         SectionTitle(
           title: 'Sobre',
           icon: Icons.info_outline_rounded,
@@ -602,7 +603,12 @@ class _ConfiguracoesPageState extends ConsumerState<ConfiguracoesPage> {
         PremiumCard(
           child: Column(
             children: [
-              _buildInfoRow('Aplicativo', 'Gestor Cezinha'),
+              Consumer(
+                builder: (context, ref, _) {
+                  final establishmentConfig = ref.watch(establishmentConfigProvider);
+                  return _buildInfoRow('Aplicativo', establishmentConfig.name);
+                },
+              ),
               const SizedBox(height: AppSpacing.md),
               _buildInfoRow('VersÃ£o', AppInfo.versionLabel),
               const SizedBox(height: AppSpacing.md),

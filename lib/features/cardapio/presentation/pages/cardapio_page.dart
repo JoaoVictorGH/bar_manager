@@ -17,6 +17,8 @@ import 'package:bar_manager/shared/services/failure.dart';
 import 'package:bar_manager/features/pedidos/presentation/pages/pedido_form_page.dart';
 import 'package:bar_manager/features/cardapio/presentation/widgets/today_menu_product_carousel.dart';
 import 'package:intl/intl.dart';
+import 'package:bar_manager/core/config/establishment_config.dart';
+import 'package:bar_manager/shared/widgets/app_logo.dart';
 
 class CardapioPage extends ConsumerStatefulWidget {
   const CardapioPage({super.key});
@@ -156,7 +158,7 @@ class _CardapioPageState extends ConsumerState<CardapioPage> {
 
     return Row(
       children: [
-        Container(
+Container(
           width: 48,
           height: 48,
           decoration: BoxDecoration(
@@ -165,18 +167,23 @@ class _CardapioPageState extends ConsumerState<CardapioPage> {
             border: Border.all(color: context.themeBorderSubtle),
           ),
           clipBehavior: Clip.antiAlias,
-          child: Image.asset('assets/images/logo_app.jpeg', fit: BoxFit.cover),
+          child: const AppLogo(height: 48, showBorder: false),
         ),
         const SizedBox(width: AppSpacing.md),
-        Expanded(
+Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Gestor Cezinha',
-                style: AppTypography.titleMedium.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+              Consumer(
+                builder: (context, ref, _) {
+                  final establishmentConfig = ref.watch(establishmentConfigProvider);
+                  return Text(
+                    establishmentConfig.name,
+                    style: AppTypography.titleMedium.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  );
+                },
               ),
               Text(
                 dateLabel,

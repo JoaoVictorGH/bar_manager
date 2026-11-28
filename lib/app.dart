@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bar_manager/core/config/app_config.dart';
+import 'package:bar_manager/core/config/establishment_config.dart';
 import 'package:bar_manager/core/config/app_router.dart';
 
 class GestorCezinhaApp extends ConsumerWidget {
@@ -11,6 +12,7 @@ class GestorCezinhaApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appConfig = ref.watch(appConfigProvider);
+    final establishmentConfig = ref.watch(establishmentConfigProvider);
 
     return PopScope(
       canPop: false,
@@ -23,7 +25,7 @@ class GestorCezinhaApp extends ConsumerWidget {
         }
       },
       child: MaterialApp.router(
-        title: 'Gestor Cezinha',
+        title: establishmentConfig.name,
         debugShowCheckedModeBanner: false,
         theme: appConfig.themeData,
         darkTheme: appConfig.darkThemeData,

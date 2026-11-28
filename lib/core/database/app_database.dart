@@ -226,16 +226,16 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  Future<void> _insertInitialData() async {
+Future<void> _insertInitialData() async {
     await into(configuracoes).insert(
       ConfiguracoesCompanion(
         chave: const Value('nome_estabelecimento'),
-        valor: const Value('Gestor Cezinha'),
+        valor: const Value('Meu Estabelecimento'),
       ),
     );
     await into(configuracoes).insert(
       ConfiguracoesCompanion(
-        chave: const Value('lembrete_backup_semanal'),
+        chave: const Value('backup_automatico_semanal'),
         valor: const Value('true'),
       ),
     );

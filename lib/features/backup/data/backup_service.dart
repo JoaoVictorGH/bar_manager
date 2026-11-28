@@ -36,7 +36,9 @@ class BackupService {
   static const _maxBackupBytes = 1024 * 1024 * 1024;
   final DatabaseService _database;
 
-  Future<Map<String, int>> _resumoAtual() async {
+  DatabaseService get database => _database;
+
+  Future<Map<String, int>> getSummary() async {
     final resultados = await Future.wait([
       _database.produtos.get(),
       _database.categorias.get(),
@@ -55,14 +57,14 @@ class BackupService {
     };
   }
 
-  List<int> _criarPacote({
+  List<int> createPackage({
     required List<int> databaseBytes,
     required DateTime createdAt,
     required Map<String, int> summary,
   }) {
     final metadata = utf8.encode(
       jsonEncode({
-        'format': 'gestor-cezinha-backup',
+        'format': 'bar-manager-backup',
         'formatVersion': formatVersion,
         'schemaVersion': _database.db.schemaVersion,
         'createdAt': createdAt.toUtc().toIso8601String(),
@@ -176,38 +178,51 @@ class BackupService {
     final escaped = snapshot.path.replaceAll("'", "''");
     await _database.db.customStatement("VACUUM INTO '$escaped'");
 
-    try {
+try {
       final databaseBytes = await snapshot.readAsBytes();
       _validarAssinaturaSqlite(databaseBytes);
       final criadoEm = DateTime.now();
-      final package = _criarPacote(
+      final package = createPackage(
         databaseBytes: databaseBytes,
         createdAt: criadoEm,
-        summary: await _resumoAtual(),
+        summary: await getSummary(),
       );
       final output = File(
         p.join(directory.path, 'backup_bar_manager_$stamp.gcz'),
       );
       await output.writeAsBytes(package, flush: true);
       await _database.db
-          .into(_database.db.configuracoes)
+.into(_database.db.configuracoes)
           .insertOnConflictUpdate(
             ConfiguracoesCompanion.insert(
               chave: 'ultimo_backup_compartilhavel',
               valor: DateTime.now().toUtc().toIso8601String(),
             ),
           );
+      final establishmentName = await _getEstablishmentName();
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(output.path)],
-          subject: 'Backup Gestor Cezinha',
-          text: 'Backup completo do Gestor Cezinha.',
+          subject: 'Backup $establishmentName',
+          text: 'Backup completo de $establishmentName.',
         ),
       );
       return output;
     } finally {
       if (await snapshot.exists()) await snapshot.delete();
     }
+  }
+
+  Future<String> _getEstablishmentName() async {
+    try {
+      final configs = await _database.configuracoes
+          .filter((f) => f.chave.equals('nome_estabelecimento'))
+          .get();
+      if (configs.isNotEmpty) {
+        return configs.first.valor;
+      }
+    } catch (_) {}
+    return 'Meu Estabelecimento';
   }
 
   Future<BackupInfo?> selecionarEValidar() async {
@@ -297,11 +312,11 @@ class BackupService {
         final escaped = snapshot.path.replaceAll("'", "''");
         await _database.db.customStatement("VACUUM INTO '$escaped'");
         final snapshotBytes = await snapshot.readAsBytes();
-        await recoveryPackage.writeAsBytes(
-          _criarPacote(
+await recoveryPackage.writeAsBytes(
+          createPackage(
             databaseBytes: snapshotBytes,
             createdAt: DateTime.now(),
-            summary: await _resumoAtual(),
+            summary: await getSummary(),
           ),
           flush: true,
         );

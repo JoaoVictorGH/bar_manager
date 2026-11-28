@@ -34,8 +34,9 @@ class RelatorioExportService {
       '${AppDateUtils.fromStorageToBR(item.dataInicio)} a '
       '${AppDateUtils.fromStorageToBR(item.dataFim)}';
 
-  Future<File> exportarPdf(List<Relatorio> relatorios) async {
+Future<File> exportarPdf(List<Relatorio> relatorios) async {
     final document = pw.Document();
+    final establishmentName = await _getEstablishmentName();
     final receita = relatorios.fold<double>(
       0,
       (total, item) => total + item.receitaTotal,
@@ -56,13 +57,13 @@ class RelatorioExportService {
       0,
       (total, item) => total + _numero(_dados(item), 'despesasConsideradas'),
     );
-    document.addPage(
+document.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         build:
             (_) => [
               pw.Text(
-                'Gestor Cezinha â€” RelatÃ³rio gerencial',
+                '$establishmentName \u2014 Relat\u00f3rio gerencial',
                 style: pw.TextStyle(
                   fontSize: 20,
                   fontWeight: pw.FontWeight.bold,
@@ -271,7 +272,7 @@ class RelatorioExportService {
     );
   }
 
-  Future<File> _salvarECompartilhar(
+Future<File> _salvarECompartilhar(
     Uint8List bytes,
     String nome,
     String mime,
@@ -279,13 +280,26 @@ class RelatorioExportService {
     final directory = await getTemporaryDirectory();
     final file = File(p.join(directory.path, nome));
     await file.writeAsBytes(bytes, flush: true);
+    final establishmentName = await _getEstablishmentName();
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path, mimeType: mime)],
-        subject: 'RelatÃ³rio Gestor Cezinha',
+        subject: 'Relat\u00f3rio $establishmentName',
       ),
     );
     return file;
+  }
+
+Future<String> _getEstablishmentName() async {
+    try {
+      final configs = await _database.configuracoes
+          .filter((f) => f.chave.equals('nome_estabelecimento'))
+          .get();
+      if (configs.isNotEmpty) {
+        return configs.first.valor;
+      }
+    } catch (_) {}
+    return 'Meu Estabelecimento';
   }
 }
 

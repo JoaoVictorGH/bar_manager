@@ -11,7 +11,9 @@ import 'package:bar_manager/features/caixa/presentation/controllers/caixa_contro
 import 'package:bar_manager/shared/widgets/app_shell.dart';
 import 'package:bar_manager/shared/widgets/app_dialog.dart';
 import 'package:bar_manager/shared/widgets/components/components.dart';
+import 'package:bar_manager/shared/widgets/app_logo.dart';
 import 'package:intl/intl.dart';
+import 'package:bar_manager/core/config/establishment_config.dart';
 
 class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
@@ -306,7 +308,7 @@ class _BrandHeader extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(15),
-            boxShadow: [
+boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: .08),
                 blurRadius: 14,
@@ -314,22 +316,24 @@ class _BrandHeader extends StatelessWidget {
               ),
             ],
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(13),
-            child: Image.asset(
-              'assets/images/logo_app.jpeg',
-              fit: BoxFit.cover,
-            ),
-          ),
+          child: const AppLogo(height: 52, showBorder: false),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Gestor Cezinha',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+              Consumer(
+                builder: (context, ref, _) {
+                  final establishmentConfig = ref.watch(establishmentConfigProvider);
+                  return Text(
+                    establishmentConfig.name,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  );
+                },
               ),
               Text(
                 DateFormat("EEEE, dd/MM", 'pt_BR').format(now),

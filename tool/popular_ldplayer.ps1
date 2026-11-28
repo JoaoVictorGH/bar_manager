@@ -8,9 +8,9 @@ $ErrorActionPreference = 'Stop'
 $projectDir = Split-Path $PSScriptRoot -Parent
 Set-Location $projectDir
 $adb = Join-Path $LdPlayerDir 'adb.exe'
-$package = 'com.gestorcezinha.gestor_cezinha'
+$package = 'com.barmanager.bar_manager'
 $apk = 'build\app\outputs\flutter-apk\app-debug.apk'
-$database = 'build\homologacao_dados\gestor_cezinha_v1.db'
+$database = 'build\homologacao_dados\bar_manager_v1.db'
 
 if (-not (Test-Path -LiteralPath $adb)) {
   throw "ADB do LDPlayer não encontrado em $adb."
@@ -35,10 +35,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar a APK debug.' }
 & $adb -s $Serial shell monkey -p $package -c android.intent.category.LAUNCHER 1 | Out-Null
 Start-Sleep -Seconds 5
 & $adb -s $Serial shell am force-stop $package
-& $adb -s $Serial push $database /data/local/tmp/gestor_cezinha_v1.db | Out-Null
-& $adb -s $Serial shell run-as $package cp /data/local/tmp/gestor_cezinha_v1.db "/data/user/0/$package/app_flutter/gestor_cezinha_v1.db"
-& $adb -s $Serial shell run-as $package rm -f "/data/user/0/$package/app_flutter/gestor_cezinha_v1.db-wal" "/data/user/0/$package/app_flutter/gestor_cezinha_v1.db-shm"
+& $adb -s $Serial push $database /data/local/tmp/bar_manager_v1.db | Out-Null
+& $adb -s $Serial shell run-as $package cp /data/local/tmp/bar_manager_v1.db "/data/user/0/$package/app_flutter/bar_manager_v1.db"
+& $adb -s $Serial shell run-as $package rm -f "/data/user/0/$package/app_flutter/bar_manager_v1.db-wal" "/data/user/0/$package/app_flutter/bar_manager_v1.db-shm"
 
-Write-Host '4/4 - Abrindo o Gestor Cezinha populado...'
+Write-Host '4/4 - Abrindo o bar_manager populado...'
 & $adb -s $Serial shell monkey -p $package -c android.intent.category.LAUNCHER 1 | Out-Null
 Write-Host 'Pronto: 42 dias, mais de 400 pedidos históricos e o dia operacional atual aberto no LDPlayer.'

@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.gestorcezinha" "\0"
-            VALUE "FileDescription", "gestor_cezinha" "\0"
+            VALUE "CompanyName", "com.barmanager" "\0"
+            VALUE "FileDescription", "bar_manager" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "gestor_cezinha" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.gestorcezinha. All rights reserved." "\0"
-            VALUE "OriginalFilename", "gestor_cezinha.exe" "\0"
-            VALUE "ProductName", "gestor_cezinha" "\0"
+            VALUE "InternalName", "bar_manager" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 com.barmanager. All rights reserved." "\0"
+            VALUE "OriginalFilename", "bar_manager.exe" "\0"
+            VALUE "ProductName", "bar_manager" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

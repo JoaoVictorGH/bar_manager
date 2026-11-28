@@ -1,17 +1,22 @@
 import 'dart:async' show runZonedGuarded;
-import 'dart:io' show Platform;
+import 'dart:io' show Platform, File;
 
+import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:logger/logger.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:window_manager/window_manager.dart';
 import 'app.dart';
 import 'core/config/app_config.dart';
+import 'core/config/establishment_config.dart';
 import 'core/database/app_database.dart';
 import 'core/database/app_database_provider.dart';
 import 'core/database/app_database_reload_scope.dart';
+import 'features/backup/data/backup_service.dart';
 import 'shared/services/database_service.dart';
 
 Future<ThemeMode> _loadThemeFromDb(AppDatabase db) async {
@@ -41,6 +46,69 @@ Future<bool> _loadComfortableViewFromDb(AppDatabase db) async {
     return configs.isNotEmpty && configs.first.valor == 'true';
   } catch (_) {
     return false;
+  }
+}
+
+Future<void> _checkAndRunWeeklyBackup(AppDatabase db) async {
+  try {
+    final service = DatabaseService(db);
+    final configs = await service.configuracoes
+        .filter((f) => f.chave.equals('backup_automatico_semanal'))
+        .get();
+    
+    if (configs.isEmpty || configs.first.valor != 'true') {
+      return; // Automatic backup disabled
+    }
+
+    final lastBackupConfigs = await service.configuracoes
+        .filter((f) => f.chave.equals('ultimo_backup_automatico'))
+        .get();
+    
+    final now = DateTime.now();
+    if (lastBackupConfigs.isNotEmpty) {
+      final lastBackup = DateTime.tryParse(lastBackupConfigs.first.valor);
+      if (lastBackup != null) {
+        final daysSinceLastBackup = now.difference(lastBackup).inDays;
+        if (daysSinceLastBackup < 7) {
+          return; // Less than a week since last backup
+        }
+      }
+    }
+
+    // Run automatic backup
+    final backupService = BackupService(service);
+    final directory = await getApplicationDocumentsDirectory();
+    final stamp = DateTime.now().toUtc().toIso8601String().replaceAll(':', '-');
+    final snapshot = File(p.join(directory.path, 'snapshot_$stamp.db'));
+    final escaped = snapshot.path.replaceAll("'", "''");
+    await db.customStatement("VACUUM INTO '$escaped'");
+
+    final databaseBytes = await snapshot.readAsBytes();
+    if (databaseBytes.isEmpty) return;
+
+    final createdAt = DateTime.now();
+    final package = backupService.createPackage(
+      databaseBytes: databaseBytes,
+      createdAt: createdAt,
+      summary: await backupService.getSummary(),
+    );
+    
+    final output = File(
+      p.join(directory.path, 'backup_bar_manager_auto_$stamp.gcz'),
+    );
+    await output.writeAsBytes(package, flush: true);
+    
+    // Update last automatic backup date
+    await service.db.into(service.db.configuracoes).insertOnConflictUpdate(
+      ConfiguracoesCompanion(
+        chave: const Value('ultimo_backup_automatico'),
+        valor: Value(createdAt.toUtc().toIso8601String()),
+      ),
+    );
+    
+    if (await snapshot.exists()) await snapshot.delete();
+  } catch (_) {
+    // Silently fail - automatic backup is best effort
   }
 }
 
@@ -89,7 +157,7 @@ void main() async {
             size: const Size(412, 732),
             minimumSize: const Size(360, 640),
             center: true,
-            title: 'Gestor Cezinha',
+            title: 'bar_manager',
             titleBarStyle: TitleBarStyle.normal,
           ),
           () async {
@@ -113,6 +181,13 @@ void main() async {
 
       final database = await AppDatabase.create(logger: logger);
 
+      // Check and run automatic weekly backup
+      await _checkAndRunWeeklyBackup(database);
+
+      final service = DatabaseService(database);
+      final establishmentNotifier = EstablishmentConfigNotifier();
+      await establishmentNotifier.loadFromDb(service);
+
       final initialTheme = await _loadThemeFromDb(database);
       final initialComfortableView = await _loadComfortableViewFromDb(database);
 
@@ -122,6 +197,7 @@ void main() async {
           initialTheme: initialTheme,
           initialComfortableView: initialComfortableView,
           logger: logger,
+          establishmentNotifier: establishmentNotifier,
         ),
       );
     },
@@ -138,12 +214,14 @@ class _DatabaseBootstrap extends StatefulWidget {
     required this.initialTheme,
     required this.initialComfortableView,
     required this.logger,
+    required this.establishmentNotifier,
   });
 
   final AppDatabase initialDatabase;
   final ThemeMode initialTheme;
   final bool initialComfortableView;
   final Logger logger;
+  final EstablishmentConfigNotifier establishmentNotifier;
 
   @override
   State<_DatabaseBootstrap> createState() => _DatabaseBootstrapState();
@@ -153,6 +231,7 @@ class _DatabaseBootstrapState extends State<_DatabaseBootstrap> {
   late AppDatabase _database;
   late ThemeMode _theme;
   late bool _comfortableView;
+  late EstablishmentConfigNotifier _establishmentNotifier;
   int _generation = 0;
 
   @override
@@ -161,6 +240,7 @@ class _DatabaseBootstrapState extends State<_DatabaseBootstrap> {
     _database = widget.initialDatabase;
     _theme = widget.initialTheme;
     _comfortableView = widget.initialComfortableView;
+    _establishmentNotifier = widget.establishmentNotifier;
   }
 
   Future<void> _reloadDatabase() async {
@@ -196,6 +276,7 @@ class _DatabaseBootstrapState extends State<_DatabaseBootstrap> {
             notifier.setComfortableView(_comfortableView);
             return notifier;
           }),
+          establishmentConfigProvider.overrideWith((ref) => _establishmentNotifier),
         ],
         child: const GestorCezinhaApp(),
       ),
